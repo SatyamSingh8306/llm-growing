@@ -1,0 +1,16 @@
+{
+  "wikitext": {
+    "base": 51.85016925274641,
+    "base_loss": 3.948358198946899,
+    "finetuned": 31.4838515605091,
+    "finetuned_loss": 3.4494747655095
+  },
+  "lambada": {
+    "base_accuracy": 0.15,
+    "finetuned_accuracy": 0.118
+  },
+  "hellaswag": {
+    "base_accuracy": 0.0,
+    "finetuned_accuracy": 0.0
+  }
+}
