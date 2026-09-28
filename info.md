@@ -111,7 +111,7 @@ If you use this model in your research, please cite:
 
 ```bibtex
 @misc{growing_llm,
-  author = {Your Name},
+  author = {Satyam Singh},
   title = {Growing LLM: Dynamic Model Growth for Continual Learning},
   year = {2026},
   publisher = {HuggingFace},

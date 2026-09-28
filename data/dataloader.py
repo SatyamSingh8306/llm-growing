@@ -227,9 +227,16 @@ def load_openwebtext(
         if text:
             texts.append(text)
 
-    logger.info(f"Loaded {len(texts)} text examples from OpenWebText")
+    # Tokenize with proper padding
+    tokenized = tokenizer(
+        texts,
+        padding='max_length',
+        truncation=True,
+        max_length=max_length,
+        return_tensors="pt"
+    )
 
-    return TextDataset(texts, tokenizer, max_length)
+    return TextDataset(tokenized['input_ids'], tokenized['attention_mask'])
 
 
 def load_pile(
@@ -255,12 +262,27 @@ def load_pile(
 
     logger.info(f"Loading The Pile ({split})...")
 
-    # Load dataset
-    dataset = load_dataset(
-        "the_pile",
-        split=split,
-        streaming=True
-    )
+    # Load dataset. ``the_pile`` can raise DataFilesNotFoundError; try canonical
+    # repo name first and fall back if necessary.
+    try:
+        dataset = load_dataset(
+            "EleutherAI/pile",
+            split=split,
+            streaming=True
+        )
+    except Exception as e1:
+        try:
+            dataset = load_dataset(
+                "the_pile",
+                split=split,
+                streaming=True
+            )
+        except Exception as e2:
+            logger.error(f"Pile dataset load failed: {e1}\n{e2}")
+            raise RuntimeError(
+                "Cannot load The Pile dataset. Ensure the `datasets` package is installed "
+                "and that you have access to the Hugging Face Hub, or pick a different dataset."
+            )
 
     # Load tokenizer
     tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
@@ -373,8 +395,22 @@ def create_dataloaders(
 
     elif dataset_name == "pile":
         logger.info("Loading The Pile dataset...")
-        train_dataset = load_dataset("the_pile", split="train", streaming=True)
-        val_dataset = load_dataset("the_pile", split="validation", streaming=True)
+        # same recipe as load_pile() above
+        try:
+            train_dataset = load_dataset("EleutherAI/pile", split="train", streaming=True)
+        except Exception as e1:
+            try:
+                train_dataset = load_dataset("the_pile", split="train", streaming=True)
+            except Exception as e2:
+                logger.error(f"Pile loading failed: {e1}\n{e2}")
+                raise RuntimeError(
+                    "Unable to fetch The Pile dataset. Ensure `datasets` is installed "
+                    "and you have network access, or use a different dataset."
+                )
+        try:
+            val_dataset = load_dataset("EleutherAI/pile", split="validation", streaming=True)
+        except Exception:
+            val_dataset = load_dataset("the_pile", split="validation", streaming=True)
 
         train_texts = []
         for i, example in enumerate(train_dataset):
